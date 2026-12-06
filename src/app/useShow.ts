@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Cue,Region } from '../shared/document';
 import { facade, visibleStructure } from '../features/facade';
 import { initialRegions, newRegion } from '../features/mapping';
 import { library, loadArtwork } from '../features/media';
+import { inferSweep, initialSweepSession, parseSweepSession, planRehearsal, verifyRehearsal } from '../features/sweep';
 import { addCue, initialCues, layersAt, lightAt, lightTrack, useClock } from '../features/timeline';
 import { initialView } from '../features/venue';
 import { clamp } from '../shared/numeric';
@@ -18,6 +19,10 @@ export function useShow() {
   const [artworks,setArtworks]=useState(library);
   const [view,setView]=useState(initialView);
   const [message,setMessage]=useState('');
+  const [sweep,setSweep]=useState(initialSweepSession);
+  const sweepInfer=useMemo(()=>inferSweep(sweep),[sweep]);
+  const sweepPlan=useMemo(()=>planRehearsal(sweep,sweepInfer),[sweep,sweepInfer]);
+  const sweepChecks=useMemo(()=>verifyRehearsal(sweep,sweepPlan),[sweep,sweepPlan]);
   const surface=facade.find(item=>item.id===surfaceId)!;
   const related=regions.filter(item=>item.surfaceId===surfaceId);
   const region=related.find(item=>item.id===regionId);
@@ -72,9 +77,24 @@ export function useShow() {
       setMessage(error instanceof Error?error.message:'图片无法导入。');
     }
   }
+  async function importSweep(file:File) {
+    try {
+      const session=parseSweepSession(await file.text());
+      setSweep(session);
+      setMessage('已导入扫片 · '+session.wall);
+    } catch(error) {
+      setMessage(error instanceof Error?error.message:'扫片无法导入。');
+    }
+  }
+  function resetSweep() {
+    setSweep(initialSweepSession);
+    setMessage('已恢复示例扫片。');
+  }
   return {
     clock,surface,related,region,cueId,artworkId,cues,regions,artworks,view,setView,
     surfaces,ambient,layers:layersAt(cues,regions,artworks,clock.time),message,
+    sweep,sweepInfer,sweepPlan,sweepChecks,
     selectSurface,setRegion,setArtwork,createRegion,editRegion,selectCue,createCue,editCue,removeCue,importArtwork,
+    importSweep,resetSweep,
   };
 }

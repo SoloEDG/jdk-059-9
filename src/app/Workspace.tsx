@@ -2,6 +2,7 @@ import { Aperture, Clapperboard } from 'lucide-react';
 import { FacadePanel } from '../features/facade';
 import { MappingPanel } from '../features/mapping';
 import { MediaPanel } from '../features/media';
+import { SweepPanel } from '../features/sweep';
 import { TimelinePanel } from '../features/timeline';
 import { Stage,VenuePanel } from '../features/venue';
 import { useShow } from './useShow';
@@ -33,6 +34,8 @@ export function Workspace() {
         <VenuePanel view={show.view} shownLight={show.ambient} setView={show.setView}/>
       </div>
     </div>
+    <SweepPanel session={show.sweep} inference={show.sweepInfer} plan={show.sweepPlan} checks={show.sweepChecks}
+      importFile={show.importSweep} reset={show.resetSweep}/>
     <p className="status" role="status">{show.message}</p>
   </main>;
 }
